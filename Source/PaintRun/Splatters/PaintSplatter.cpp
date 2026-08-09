@@ -7,42 +7,40 @@
 #include "Components/DecalComponent.h"
 
 
-// Sets default values
 APaintSplatter::APaintSplatter()
 {
- 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-    PrimaryActorTick.bCanEverTick = false; // אין צורך ב-Tick, חוסך משאבים!
+    PrimaryActorTick.bCanEverTick = false;
 
-    // 1. יצירת רכיב השורש
-    RootComp = CreateDefaultSubobject<USceneComponent>(TEXT("RootComponent"));
-    SetRootComponent(RootComp);
 
-    // 2. יצירת קופסת ההתנגשות
+
     CollisionComp = CreateDefaultSubobject<UBoxComponent>(TEXT("CollisionComp"));
-    CollisionComp->SetupAttachment(RootComp);
+    RootComp = CollisionComp;
 
-    // הפיכת הקופסה לשטוחה (רוחב ואורך 100, גובה קטן מאוד של 10 כדי שתשב על הרצפה)
     CollisionComp->SetBoxExtent(FVector(100.f, 100.f, 10.f));
-
-   
-    // הגדרת פרופיל התנגשות לטריגר (בודק רק נגיעות, לא חוסם)
     CollisionComp->SetCollisionProfileName(TEXT("Trigger"));
-
-    // 3. יצירת ה-Decal הויזואלי
-    DecalComp = CreateDefaultSubobject<UDecalComponent>(TEXT("DecalComp"));
-    DecalComp->SetupAttachment(RootComp);
-    DecalComp->DecalSize=FVector(10.f, 100.f, 100.f);
-    DecalComp->SetRelativeRotation(FRotator(-90.f, 0.f, 0.f));
-    // 4. חיבור האירועים לפונקציות שלנו
     CollisionComp->OnComponentBeginOverlap.AddDynamic(this, &APaintSplatter::OnOverlapBegin);
     CollisionComp->OnComponentEndOverlap.AddDynamic(this, &APaintSplatter::OnOverlapEnd);
+    MeshComp = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MeshComp"));
+    MeshComp->SetupAttachment(RootComp);
+    MeshComp->SetCollisionProfileName(TEXT("BlockAll"));
+    MeshComp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+
 }
 
-// Called when the game starts or when spawned
+void APaintSplatter::SetSplatterData(UMaterialInterface* CustomMaterial, float CustomLifeSpan)
+{
+    if (MeshComp && CustomMaterial) {
+        MeshComp->SetMaterial(0, CustomMaterial);
+    }
+    SetLifeSpan(CustomLifeSpan);
+}
+
 void APaintSplatter::BeginPlay()
 {
 	Super::BeginPlay();
-	
+    if (MeshComp && DefaultMaterial) {
+        MeshComp->SetMaterial(0, DefaultMaterial);
+    }
     SetLifeSpan(10.f);
 	
 }
@@ -52,15 +50,13 @@ void APaintSplatter::OnOverlapBegin(UPrimitiveComponent* OverlappedComponent, AA
     {
         if (OtherActor && OtherActor!=this)
         {
-            // ניסיון "להמיר" את האקטור שדרך עלינו לקלאס של הדמות שלך
             ABaseCharacter* PlayerCharacter = Cast<ABaseCharacter>(OtherActor);
 
-            // אם ה-Cast הצליח, זה אומר שזו בוודאות הדמות של השחקן!
+
             if (PlayerCharacter)
             {
                 PlayerCharacter->IncreaseCountOnPaint();
-                // כאן נוכל לגשת למשתנה שנשמור אצל הדמות ולשנות אותו!
-                // למשל: PlayerCharacter->bIsOnPaint = true;
+
                 UE_LOG(LogTemp, Warning, TEXT("Player is ON the paint!"));
             }
         }
@@ -71,14 +67,11 @@ void APaintSplatter::OnOverlapEnd(UPrimitiveComponent* OverlappedComponent, AAct
     {
         if (OtherActor)
         {
-            // ניסיון "להמיר" את האקטור שדרך עלינו לקלאס של הדמות שלך
             ABaseCharacter* PlayerCharacter = Cast<ABaseCharacter>(OtherActor);
 
-            // אם ה-Cast הצליח, זה אומר שזו בוודאות הדמות של השחקן!
             if (PlayerCharacter)
             {
-                // כאן נוכל לגשת למשתנה שנשמור אצל הדמות ולשנות אותו!
-                // למשל: PlayerCharacter->bIsOnPaint = true;
+            
                 UE_LOG(LogTemp, Warning, TEXT("player LEFT the paint!"));
                 PlayerCharacter->decreaseCountOnPaint();
             }
@@ -87,10 +80,4 @@ void APaintSplatter::OnOverlapEnd(UPrimitiveComponent* OverlappedComponent, AAct
 }
 
 
-// Called every frame
-//void APaintSplatter::Tick(float DeltaTime)
-//{
-//	Super::Tick(DeltaTime);
-//
-//}
 

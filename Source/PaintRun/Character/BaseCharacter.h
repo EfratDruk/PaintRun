@@ -7,12 +7,15 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
 #include "InputActionValue.h"
+#include "../Balloons/Balloon.h"
 #include "BaseCharacter.generated.h"
 
 class USpringArmComponent;
 class UCameraComponent; 
 class UInputMappingContext;
 class UInputAction;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnBalloonChanged, EBalloonType, NewBalloonType);
 
 UCLASS()
 class PAINTRUN_API ABaseCharacter : public ACharacter
@@ -34,7 +37,14 @@ public:
 	void decreaseCountOnPaint();
 	float GetHealth();
 	void AddAmmo(int32 Amount);
+	UFUNCTION(BlueprintCallable)
+	void AddSpecialAmmo(int32 Amount);
 
+	UFUNCTION(BlueprintImplementableEvent, Category = "Win")
+	void HandleWin();
+
+	UPROPERTY(BlueprintAssignable, Category = "Events")
+	FOnBalloonChanged OnBalloonChanged;
 protected:
 	virtual void BeginPlay() override;
 
@@ -45,6 +55,32 @@ protected:
 
 	UPROPERTY(BlueprintReadOnly, Category = "Movement")
 	int32 CountOnPaint = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Health")
+	float MaxHealth = 100.f;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Health")
+	float CurrentHealth;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ammo")
+	int32 MaxAmmo = 30;
+
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ammo")
+	int32 CurrentAmmo = 10;
+
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory")
+	int32 SpecialAmmo = 3;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory")
+	bool bUseSpecialBalloon = false;
+
+	void ToggleBalloonType();
+
+	UFUNCTION(BlueprintImplementableEvent, Category = "Health")
+	void HandleDeath();
+
 
 private:
 	/** Camera */
@@ -73,24 +109,13 @@ private:
 	UPROPERTY(EditAnywhere, Category = "Animation")
 	UAnimMontage* ThrowMontage;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input", meta = (AllowPrivateAccess = "true"))
+	UInputAction* ToggleBalloonAction;
+
 	/**Balloon */
 
 	UPROPERTY(EditAnywhere, Category = "Combat")
 	TSubclassOf<class ABalloon> BalloonClass;
 
-	//max health
-	UPROPERTY(EditAnywhere, Category = "Health")
-	float MaxHealth = 100.f;
 
-	// חיים נוכחיים
-	UPROPERTY(VisibleAnywhere, Category = "Health")
-	float CurrentHealth;
-
-	//max health
-	UPROPERTY(EditAnywhere, Category = "Ammo")
-	int32 MaxAmmo = 30;
-
-	// חיים נוכחיים
-	UPROPERTY(VisibleAnywhere, Category = "Ammo")
-	int32 CurrentAmmo=10;
 };

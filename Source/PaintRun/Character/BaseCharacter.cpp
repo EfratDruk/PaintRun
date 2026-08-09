@@ -50,7 +50,7 @@ void ABaseCharacter::Tick(float DeltaTime)
 
 
 		// עכשיו הנזק הוא בדיוק 5 נקודות חיים בשנייה!
-		CurrentHealth -= 5.f * DeltaTime;
+		CurrentHealth -= 8.0f * DeltaTime;
 
 		// בדיקת הגנה: שלא נרד מתחת ל-0
 		if (CurrentHealth < 0.f)
@@ -58,6 +58,8 @@ void ABaseCharacter::Tick(float DeltaTime)
 			CurrentHealth = 0.f;
 			// כאן נוכל לקרוא בעתיד לפונקציית מוות (Die)
 			UE_LOG(LogTemp, Error, TEXT("PLAYER IS DEAD!"));
+			HandleDeath(); 
+	
 			if (this->GetCharacterMovement())
 			{
 				this->GetCharacterMovement()->DisableMovement();
@@ -70,6 +72,41 @@ void ABaseCharacter::Tick(float DeltaTime)
 }
 
 
+void ABaseCharacter::ToggleBalloonType() {
+	EBalloonType CurrentBalloonType;
+	if (SpecialAmmo <= 0)
+	{
+		bUseSpecialBalloon = false;
+		UE_LOG(LogTemp, Warning, TEXT("No special balloons available!"));
+		return;
+	}
+
+	bUseSpecialBalloon = !bUseSpecialBalloon;
+	switch (bUseSpecialBalloon)
+	{case true:
+		CurrentBalloonType = EBalloonType::Special;
+		break;
+	case false:
+		CurrentBalloonType = EBalloonType::Default;
+		break;
+	}
+	OnBalloonChanged.Broadcast(CurrentBalloonType);
+	UE_LOG(LogTemp, Warning, TEXT("C++: Broadcasting Balloon Change!"));
+
+	if (bUseSpecialBalloon)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Switched to: SPECIAL BALLOON"));
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Switched to: REGULAR BALLOON"));
+	}
+}
+void ABaseCharacter::AddSpecialAmmo(int32 Amount)
+{
+	SpecialAmmo += Amount;
+	UE_LOG(LogTemp, Warning, TEXT("Picked up %d Special Balloons! Total: %d"), Amount, SpecialAmmo);
+}
 void ABaseCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
@@ -86,6 +123,9 @@ void ABaseCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 
 		// זריקה
 		EnhancedInputComponent->BindAction(ThrowAction, ETriggerEvent::Started, this, &ABaseCharacter::Throw);
+
+		EnhancedInputComponent->BindAction(ToggleBalloonAction, ETriggerEvent::Started, this, &ABaseCharacter::ToggleBalloonType);
+
 	}
 
 }
@@ -143,13 +183,11 @@ void ABaseCharacter::SpawnBalloon()
 	}// עכשיו מוסיפים את יצירת הבלון
 	if (GetWorld() && BalloonClass)
 	{
-		// שליפת המיקום והסיבוב מה-Socket שיצרת ביד
-		// ודאי שהשם Hand_Socket זהה לשם שנתת ב-Skeletal Mesh
+	
 		FVector SpawnLocation = GetMesh()->GetSocketLocation(FName("Hand_Socket"));
 
-		//FRotator SpawnRotation = GetMesh()->GetSocketRotation(FName("Hand_Socket"));
-		FRotator SpawnRotation = GetControlRotation();
-		//לכון את הזריקה
+//		FRotator SpawnRotation = GetControlRotation();
+		FRotator SpawnRotation = GetActorRotation();
 
 		// הגדרות למניעת התנגשות עם הדמות של עצמנו
 		FActorSpawnParameters SpawnParams;
@@ -157,9 +195,37 @@ void ABaseCharacter::SpawnBalloon()
 		SpawnParams.Instigator = GetInstigator();
 
 		// יצירת הבלון!
-		ABalloon* SpawnedBalloon=GetWorld()->SpawnActor<ABalloon>(BalloonClass, SpawnLocation, SpawnRotation, SpawnParams);
+		//ABalloon* SpawnedBalloon=GetWorld()->SpawnActor<ABalloon>(BalloonClass, SpawnLocation, SpawnRotation, SpawnParams);
+		ABalloon* SpawnedBalloon = GetWorld()->SpawnActorDeferred<ABalloon>(
+			BalloonClass,
+			FTransform(SpawnRotation, SpawnLocation),
+			this,
+			GetInstigator(),
+			ESpawnActorCollisionHandlingMethod::AlwaysSpawn
+		);
 		if (SpawnedBalloon) {
+
+		if (bUseSpecialBalloon && SpecialAmmo > 0)
+		{
+			SpawnedBalloon->BalloonType = EBalloonType::Special;
+
+			// מורידים בלון אחד מהמלאי לאחר הירייה!
+			SpecialAmmo--;
+
+			// אם נגמרו הבלונים המיוחדים, מחזירים אוטומטית לבלון הרגיל
+			if (SpecialAmmo <= 0)
+			{
+				bUseSpecialBalloon = false;
+				UE_LOG(LogTemp, Warning, TEXT("Special balloons empty! Switched back to regular."));
+			}
+		}
+		else
+		{
+			SpawnedBalloon->BalloonType = EBalloonType::Default;
 			CurrentAmmo--;
+		}
+		SpawnedBalloon->FinishSpawning(FTransform(SpawnRotation, SpawnLocation));
+			
 		}
 	}
 }

@@ -2,7 +2,7 @@
 
 
 #include "FinishZone.h"
-#include "Components/BoxComponent.h"
+#include "Components/SphereComponent.h"
 #include "../Character/BaseCharacter.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
@@ -12,11 +12,11 @@ AFinishZone::AFinishZone()
     PrimaryActorTick.bCanEverTick = false;
 
     // יצירת קופסת ההתנגשות של השער
-    CollisionComp = CreateDefaultSubobject<UBoxComponent>(TEXT("CollisionComp"));
+    CollisionComp = CreateDefaultSubobject<USphereComponent>(TEXT("CollisionComp"));
     SetRootComponent(CollisionComp);
 
     // הגדרת גודל בסיסי (למשל קו סיום רחב)
-    CollisionComp->SetBoxExtent(FVector(150.f, 150.f, 50.f));
+    CollisionComp->InitSphereRadius(50.f);
     CollisionComp->SetCollisionProfileName(TEXT("Trigger"));
 
     // חיבור אירוע ה-Overlap
@@ -44,14 +44,13 @@ void AFinishZone::OnOverlapBegin(UPrimitiveComponent* OverlappedComponent, AActo
 {
     if (OtherActor && OtherActor != this)
     {
-        // ניסיון "להמיר" את האקטור שדרך עלינו לקלאס של הדמות שלך
         ABaseCharacter* PlayerCharacter = Cast<ABaseCharacter>(OtherActor);
 
-        // אם ה-Cast הצליח, זה אומר שזו בוודאות הדמות של השחקן!
         if (PlayerCharacter)
         {
             if (PlayerCharacter->GetHealth()>0){
                 UE_LOG(LogTemp, Warning, TEXT("!!!!!!!!!!!!!!Player Win!!!!!!!!!!!!!!!!")); 
+                PlayerCharacter->HandleWin();
             }
             else {
                 UE_LOG(LogTemp, Warning, TEXT("looooooooooooooooooooooooooooser"));

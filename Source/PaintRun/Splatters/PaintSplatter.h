@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+﻿// Fill out your copyright notice in the Description page of Project Settings.
 
 #pragma once
 
@@ -18,10 +18,9 @@ class PAINTRUN_API APaintSplatter : public AActor
 public:	
 	// Sets default values for this actor's properties
 	APaintSplatter();
-	//virtual void Tick(float DeltaTime) override;
-
+	// פונקציה שתאפשר לבלון להגדיר את תכונות הכתם ברגע הפיצוץ
+	void SetSplatterData(class UMaterialInterface* CustomMaterial, float CustomLifeSpan);
 protected:
-	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
 	UFUNCTION()
@@ -30,6 +29,11 @@ protected:
 	UFUNCTION()
 	void OnOverlapEnd(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex);
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Paint")
+	UStaticMeshComponent* MeshComp;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Paint")
+	UMaterialInterface* DefaultMaterial;
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Splatter")
 	USceneComponent* RootComp;
@@ -37,8 +41,8 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Splatter")
 	UBoxComponent* CollisionComp;
 
-	UPROPERTY(VisibleAnywhere, Category = "Splatter")
-	UDecalComponent* DecalComp;
+
+
 
 
 
